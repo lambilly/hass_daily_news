@@ -2,9 +2,10 @@
     "config": {
         "step": {
             "user": {
-                "description": "设置每日新闻集成",
+                "description": "设置每日新闻集成。默认使用 api.suxun.site 接口（无需密钥）。",
                 "data": {
-                    "api_key": "API密钥",
+                    "api_source": "API 来源",
+                    "api_key": "API 密钥（仅 qqlykm.cn 来源需要）",
                     "scroll_interval": "滚动间隔（秒）"
                 }
             }
@@ -13,7 +14,7 @@
             "single_instance_allowed": "仅允许一个每日新闻实例"
         },
         "error": {
-            "api_key_required": "API密钥不能为空",
+            "api_key_required": "使用 qqlykm.cn 来源时，API 密钥不能为空",
             "scroll_interval_range": "滚动间隔必须在5-300秒之间",
             "invalid_scroll_interval": "滚动间隔必须是数字",
             "required": "此字段是必填的",
@@ -24,15 +25,16 @@
         "step": {
             "init": {
                 "data": {
-                    "api_key": "API密钥",
+                    "api_source": "API 来源",
+                    "api_key": "API 密钥（仅 qqlykm.cn 来源需要）",
                     "scroll_interval": "滚动间隔（秒）"
                 },
-                "description": "配置API密钥和滚动新闻切换间隔时间（5-300秒）",
+                "description": "切换新闻 API 来源。api.suxun.site 无需密钥；qqlykm.cn 需填写 API 密钥。",
                 "title": "配置每日新闻"
             }
         },
         "error": {
-            "api_key_required": "API密钥不能为空",
+            "api_key_required": "使用 qqlykm.cn 来源时，API 密钥不能为空",
             "scroll_interval_range": "滚动间隔必须在5-300秒之间",
             "invalid_scroll_interval": "滚动间隔必须是数字",
             "required": "此字段是必填的",

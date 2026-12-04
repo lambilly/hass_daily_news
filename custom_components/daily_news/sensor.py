@@ -46,7 +46,7 @@ class DailyNewsSensor(CoordinatorEntity, SensorEntity):
                 "title": "每日新闻",
                 "last_update": "从未更新",
                 "update_schedule": "每日7点开始更新",
-                "api_key_status": "未配置"
+                "api_source": self.coordinator.api_source
             }
             
         data = self.coordinator.data
@@ -62,8 +62,8 @@ class DailyNewsSensor(CoordinatorEntity, SensorEntity):
             "total_news": data.get("total_news", 0),
             "scroll_interval": data.get("scroll_interval", 15),
             "last_update": data.get("last_update", "从未更新"),
-            "update_schedule": data.get("update_schedule", "每日6点开始更新"),
-            "api_key_status": data.get("api_key_status", "未知")
+            "update_schedule": data.get("update_schedule", "每日7点开始更新"),
+            "api_source": data.get("api_source", self.coordinator.api_source)
         }
 
     @property
@@ -103,7 +103,7 @@ class ScrollingNewsSensor(CoordinatorEntity, SensorEntity):
                 "title": "滚动新闻",
                 "last_update": "从未更新",
                 "update_schedule": "每日7点开始更新",
-                "api_key_status": "未配置"
+                "api_source": self.coordinator.api_source
             }
             
         current_news, current_index, total_news = self.coordinator.get_current_news()
@@ -121,8 +121,8 @@ class ScrollingNewsSensor(CoordinatorEntity, SensorEntity):
             "update_time": data.get("date", ""),
             "scroll_interval": data.get("scroll_interval", 15),
             "last_update": data.get("last_update", "从未更新"),
-            "update_schedule": data.get("update_schedule", "每日6点开始更新"),
-            "api_key_status": data.get("api_key_status", "未知")
+            "update_schedule": data.get("update_schedule", "每日7点开始更新"),
+            "api_source": data.get("api_source", self.coordinator.api_source)
         }
         
         return attributes
