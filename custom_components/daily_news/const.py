@@ -2,7 +2,7 @@
 
 DOMAIN = "daily_news"
 DEFAULT_NAME = "每日新闻"
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 DEFAULT_SCAN_INTERVAL = 86400  # 24 hours
 DEFAULT_SCROLL_INTERVAL = 15  # 15 seconds
 

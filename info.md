@@ -2,7 +2,7 @@
 
 ![每日新闻](https://brands.home-assistant.io/_/newspaper/icon.png)
 
-一个优雅的每日新闻获取和展示集成，为您的 Home Assistant 带来最新的新闻资讯。当前版本 **1.2.2**。
+一个优雅的每日新闻获取和展示集成，为您的 Home Assistant 带来最新的新闻资讯。当前版本 **1.2.3**。
 
 ## 主要功能
 

@@ -81,14 +81,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:
         coordinator.data = coordinator._get_default_data()
     
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    
-    # 启动定时更新任务
+    # 先启动后台任务，再转发平台 setup。
+    # 若任务启动失败，sensor 平台尚未 setup，重试时不会报 "already been setup"。
     coordinator.start_scheduled_updates()
-    
-    # 启动滚动任务
     coordinator.start_scrolling()
-    
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
     return True
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -303,7 +302,10 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
     def start_scheduled_updates(self):
         """启动定时更新任务 - 每天7点开始，失败则15分钟重试."""
         self.stop_scheduled_updates()
-        self.update_task = self.entry.async_create_task(self._scheduled_updates())
+        # 用 hass.async_create_task：签名稳定，且由 HA 跟踪；传入 name 便于日志定位
+        self.update_task = self.hass.async_create_task(
+            self._scheduled_updates(), "daily_news scheduled updates"
+        )
 
     def stop_scheduled_updates(self):
         """停止定时更新任务."""
@@ -357,7 +359,9 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
     def start_scrolling(self):
         """启动新闻滚动任务."""
         self.stop_scrolling()
-        self.scroll_task = self.entry.async_create_task(self._scroll_news())
+        self.scroll_task = self.hass.async_create_task(
+            self._scroll_news(), "daily_news scrolling"
+        )
 
     def stop_scrolling(self):
         """停止新闻滚动任务."""
@@ -429,5 +433,5 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
         self.today_success = False
         self.today_date = None
         
-        self.entry.async_create_task(self.async_refresh())
+        self.hass.async_create_task(self.async_refresh(), "daily_news api refresh")
         _LOGGER.info("API 设置已更新 (来源: %s)", self.api_source)
