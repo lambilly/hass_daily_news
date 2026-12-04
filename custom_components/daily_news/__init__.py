@@ -1,9 +1,7 @@
 """The Daily News integration."""
 import asyncio
 import logging
-from datetime import datetime, timedelta
-import aiohttp
-import async_timeout
+from datetime import timedelta
 import re
 
 from homeassistant.config_entries import ConfigEntry
@@ -15,12 +13,12 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
-    DEFAULT_SCAN_INTERVAL,
     API_URL_TEMPLATE,
     CONF_SCROLL_INTERVAL,
     CONF_API_KEY,
     DEFAULT_SCROLL_INTERVAL,
     PLATFORMS,
+    VERSION,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,7 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         name="新闻数据",
         manufacturer="Node-RED",
         model="每日新闻",
-        sw_version=entry.version,
+        sw_version=VERSION,
     )
     
     # 立即进行第一次数据更新
@@ -121,7 +119,9 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
+            # 定时更新由 _scheduled_updates 在每日 7 点后驱动，
+            # 关闭协调器自带的 24 小时轮询以避免双重更新互相干扰。
+            update_interval=None,
         )
 
     def _get_api_url(self):
@@ -130,7 +130,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
 
     def _get_default_data(self):
         """Get default data when API fails."""
-        today_date = datetime.now().strftime("%Y-%m-%d")
+        today_date = dt_util.now().strftime("%Y-%m-%d")
         return {
             "title": "每日新闻",
             "date": today_date,
@@ -153,7 +153,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             _LOGGER.error("API Key未配置，无法更新数据")
             default_data = self._get_default_data()
             default_data["status"] = "API Key未配置，请配置API Key"
-            default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
             default_data["update_schedule"] = "等待配置API Key"
             default_data["api_key_status"] = "未配置"
             return default_data
@@ -172,7 +172,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             api_url = self._get_api_url()
             _LOGGER.debug("请求API URL: %s", api_url.replace(self.api_key, "***"))  # 隐藏API Key
             
-            async with async_timeout.timeout(15):
+            async with asyncio.timeout(15):
                 response = await session.get(api_url, headers=headers)
                 
                 if response.status == 200:
@@ -181,7 +181,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
                     # 检查API返回的success字段
                     if data.get("success", False):
                         processed_data = self._process_data(data)
-                        processed_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        processed_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
                         processed_data["update_schedule"] = "更新成功"
                         processed_data["api_key_status"] = "有效"
                         self.today_success = True
@@ -191,7 +191,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
                         _LOGGER.warning("API返回失败状态: %s", data)
                         default_data = self._get_default_data()
                         default_data["status"] = "API返回失败，请检查API Key"
-                        default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
                         default_data["update_schedule"] = "更新失败，15分钟后重试"
                         default_data["api_key_status"] = "可能无效"
                         return default_data
@@ -199,7 +199,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
                     _LOGGER.error("API认证失败，状态码: %s，请检查API Key", response.status)
                     default_data = self._get_default_data()
                     default_data["status"] = f"API认证失败({response.status})，请检查API Key"
-                    default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
                     default_data["update_schedule"] = "认证失败，请检查API Key"
                     default_data["api_key_status"] = "无效"
                     return default_data
@@ -207,7 +207,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
                     _LOGGER.warning("API请求失败，状态码: %s", response.status)
                     default_data = self._get_default_data()
                     default_data["status"] = f"API请求失败({response.status})"
-                    default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
                     default_data["update_schedule"] = "更新失败，15分钟后重试"
                     return default_data
                     
@@ -215,20 +215,20 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             _LOGGER.warning("API请求超时")
             default_data = self._get_default_data()
             default_data["status"] = "请求超时"
-            default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
             default_data["update_schedule"] = "更新失败，15分钟后重试"
             return default_data
         except Exception as err:
             _LOGGER.warning("API更新失败: %s", err)
             default_data = self._get_default_data()
             default_data["status"] = f"更新失败: {str(err)[:50]}"
-            default_data["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            default_data["last_update"] = dt_util.now().strftime("%Y-%m-%d %H:%M:%S")
             default_data["update_schedule"] = "更新失败，15分钟后重试"
             return default_data
 
     def _check_reset_daily_counters(self):
         """检查并重置每日计数器."""
-        today = datetime.now().strftime("%Y-%m-%d")
+        today = dt_util.now().strftime("%Y-%m-%d")
         
         if self.today_date != today:
             # 新的一天，重置成功标记
@@ -242,7 +242,6 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             if not text:
                 return ""
             # 移除原有的编号（如果有），然后添加新的序号
-            import re
             # 移除开头的数字和顿号或点号
             cleaned = re.sub(r'^\d+[、.]\s*', '', text)
             # 添加新的序号（1. 2. 3. ...）
@@ -252,7 +251,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
         api_data = data.get("data", {})
         news_list = api_data.get("news", [])
         weiyu = api_data.get("weiyu", "暂无微语")
-        date = api_data.get("date", datetime.now().strftime("%Y-%m-%d"))
+        date = api_data.get("date", dt_util.now().strftime("%Y-%m-%d"))
         
         # 处理微语，添加【微语】前缀
         if weiyu and weiyu != "暂无微语":
@@ -277,9 +276,9 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
         }
 
     def start_scheduled_updates(self):
-        """启动定时更新任务 - 每天6点开始，失败则15分钟重试."""
+        """启动定时更新任务 - 每天7点开始，失败则15分钟重试."""
         self.stop_scheduled_updates()
-        self.update_task = self.hass.loop.create_task(self._scheduled_updates())
+        self.update_task = self.entry.async_create_task(self._scheduled_updates())
 
     def stop_scheduled_updates(self):
         """停止定时更新任务."""
@@ -333,7 +332,7 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
     def start_scrolling(self):
         """启动新闻滚动任务."""
         self.stop_scrolling()
-        self.scroll_task = self.hass.loop.create_task(self._scroll_news())
+        self.scroll_task = self.entry.async_create_task(self._scroll_news())
 
     def stop_scrolling(self):
         """停止新闻滚动任务."""
@@ -406,6 +405,6 @@ class DailyNewsDataCoordinator(DataUpdateCoordinator):
             self.today_date = None
             
             # 强制立即更新数据
-            self.hass.loop.create_task(self.async_refresh())
+            self.entry.async_create_task(self.async_refresh())
         else:
             _LOGGER.error("API Key不能为空")

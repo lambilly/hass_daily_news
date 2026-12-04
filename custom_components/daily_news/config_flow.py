@@ -1,5 +1,4 @@
 """Config flow for Daily News."""
-import logging
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
@@ -11,8 +10,6 @@ from .const import (
     DEFAULT_SCROLL_INTERVAL
 )
 
-_LOGGER = logging.getLogger(__name__)
-
 class DailyNewsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Daily News."""
 
@@ -20,6 +17,10 @@ class DailyNewsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         """Handle the initial step."""
+        # 仅允许一个实例
+        if self._async_current_entries():
+            return self.async_abort(reason="single_instance_allowed")
+
         errors = {}
         
         if user_input is not None:
@@ -74,15 +75,11 @@ class DailyNewsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry):
         """Get the options flow for this handler."""
-        return DailyNewsOptionsFlow(config_entry)
+        return DailyNewsOptionsFlow()
 
 
 class DailyNewsOptionsFlow(config_entries.OptionsFlow):
     """Handle Daily News options."""
-
-    def __init__(self, config_entry):
-        """Initialize options flow."""
-        self.config_entry = config_entry
 
     async def async_step_init(self, user_input=None):
         """Manage the options."""

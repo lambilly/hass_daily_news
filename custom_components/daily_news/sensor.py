@@ -1,7 +1,7 @@
 """Sensor platform for Daily News."""
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 
 async def async_setup_entry(hass, config_entry, async_add_entities):
     """Set up Daily News sensor based on config entry."""
@@ -28,7 +28,7 @@ class DailyNewsSensor(CoordinatorEntity, SensorEntity):
             "name": "新闻数据",
             "manufacturer": "Node-RED",
             "model": "每日新闻",
-            "sw_version": config_entry.version,
+            "sw_version": VERSION,
         }
 
     @property
@@ -45,7 +45,7 @@ class DailyNewsSensor(CoordinatorEntity, SensorEntity):
             return {
                 "title": "每日新闻",
                 "last_update": "从未更新",
-                "update_schedule": "每日6点开始更新",
+                "update_schedule": "每日7点开始更新",
                 "api_key_status": "未配置"
             }
             
@@ -85,7 +85,7 @@ class ScrollingNewsSensor(CoordinatorEntity, SensorEntity):
             "name": "新闻数据",
             "manufacturer": "Node-RED",
             "model": "每日新闻",
-            "sw_version": config_entry.version,
+            "sw_version": VERSION,
         }
 
     @property
@@ -102,7 +102,7 @@ class ScrollingNewsSensor(CoordinatorEntity, SensorEntity):
             return {
                 "title": "滚动新闻",
                 "last_update": "从未更新",
-                "update_schedule": "每日6点开始更新",
+                "update_schedule": "每日7点开始更新",
                 "api_key_status": "未配置"
             }
             
